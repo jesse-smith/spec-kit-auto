@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SpeckitAutoWorkflowState",
+  "description": "Persistent workflow state for speckit-auto orchestrator",
+  "type": "object",
+  "required": [
+    "feature",
+    "branch",
+    "phase",
+    "status",
+    "attempt_count",
+    "autonomous",
+    "started_at",
+    "last_updated",
+    "project_cwd",
+    "phases_completed",
+    "quality_gate_log"
+  ],
+  "properties": {
+    "feature": {
+      "type": "string",
+      "description": "Original feature description"
+    },
+    "branch": {
+      "type": "string",
+      "description": "Git branch name",
+      "pattern": "^\\d{3}-.+"
+    },
+    "phase": {
+      "type": "string",
+      "enum": ["SPECIFY", "CLARIFY", "PLAN", "TASKS", "ANALYZE", "IMPLEMENT", "PR", "CI", "COMPLETE"],
+      "description": "Current workflow phase"
+    },
+    "phase_index": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Sub-phase index for IMPLEMENT phase (0-based)"
+    },
+    "total_implement_phases": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "Total number of implement sub-phases"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "running", "paused", "error", "completed"],
+      "description": "Current workflow status"
+    },
+    "attempt_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "Current attempt number for active phase (1-based)"
+    },
+    "autonomous": {
+      "type": "boolean",
+      "description": "Whether running in autonomous mode"
+    },
+    "group_session_id": {
+      "type": ["string", "null"],
+      "description": "Active SDK session ID for current phase group"
+    },
+    "quality_gate_log": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/GateResult"
+      },
+      "description": "History of quality gate evaluations"
+    },
+    "error": {
+      "oneOf": [
+        { "$ref": "#/$defs/ErrorInfo" },
+        { "type": "null" }
+      ],
+      "description": "Current error details"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Workflow start timestamp"
+    },
+    "last_updated": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last state modification timestamp"
+    },
+    "project_cwd": {
+      "type": "string",
+      "description": "Absolute path to target project directory"
+    },
+    "phases_completed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["SPECIFY", "CLARIFY", "PLAN", "TASKS", "ANALYZE", "IMPLEMENT", "PR", "CI", "COMPLETE"]
+      },
+      "description": "Ordered list of completed phases"
+    }
+  },
+  "$defs": {
+    "GateResult": {
+      "type": "object",
+      "required": ["phase", "passed", "issues", "timestamp", "attempt"],
+      "properties": {
+        "phase": {
+          "type": "string",
+          "enum": ["SPECIFY", "CLARIFY", "PLAN", "TASKS", "ANALYZE", "IMPLEMENT", "PR", "CI", "COMPLETE"]
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GateIssue"
+          }
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      }
+    },
+    "GateIssue": {
+      "type": "object",
+      "required": ["severity", "description"],
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": ["error", "warning"]
+        },
+        "description": {
+          "type": "string"
+        },
+        "suggestion": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "ErrorInfo": {
+      "type": "object",
+      "required": ["phase", "error_type", "message", "timestamp"],
+      "properties": {
+        "phase": {
+          "type": "string",
+          "enum": ["SPECIFY", "CLARIFY", "PLAN", "TASKS", "ANALYZE", "IMPLEMENT", "PR", "CI", "COMPLETE"]
+        },
+        "error_type": {
+          "type": "string",
+          "description": "Error classification (auth_expired, sdk_error, git_error, parse_error, ci_failure)"
+        },
+        "message": {
+          "type": "string"
+        },
+        "traceback": {
+          "type": ["string", "null"]
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}
